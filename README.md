@@ -51,50 +51,37 @@ The Flutter application (`agrisense_mobile`, `v1.0.5+6`) features a **Material 3
 | ESP32 (Irrigation Node)         |<=====>| Flutter App (Android / iOS / Web)     |<=====>| AWS Serverless Backend    |
 | - DHT11 (Temp & Humidity)       | Wi-Fi | - Telemetry Dashboard & Standalone Sim| HTTPS | - API Gateway (HTTP REST) |
 | - Capacitive Soil Moisture Probe| HTTP  | - Irrigation Mode & Failsafe Controls |       | - S3 (Plant Image Store)  |
-| - 5V Optocoupled Relay + Pump   | Port  | - On-Device 94.7% DenseNet TFLite     |       | - SQS (Async Inference)   |
+| - Pump Output (LED / Opt. Relay)| Port  | - On-Device 94.7% DenseNet TFLite     |       | - SQS (Async Inference)   |
 | - FSM & 15s/30s Safety Cutoff   | 80    | - Dynamic AI Agronomist Chat & History|       | - DynamoDB (Audit Log)    |
 +---------------------------------+       +---------------------------------------+       +---------------------------+
 ```
 
 ---
 
-## Hardware Components & Shopping List (Bill of Materials)
+## Hardware Components (Essential Shopping List)
 
-Use this checklist to buy all physical parts for the **AgriSense ESP32 Smart Irrigation Node**.
-
-> **Note:** Disease scanning uses your **smartphone camera** and the on-device DenseNet TFLite model inside the Flutter APK — an external ESP32-CAM module is **not needed** for normal field use.
-
-### 1. Core Irrigation & Sensor Node Kit (Required)
+These **6 essential parts** are all you need to run live soil & climate telemetry and test AgriSense end-to-end with your phone:
 
 | # | Component | Exact Specification / What to Ask For | Qty | ESP32 Pin | Purpose |
 |:-:|:----------|:--------------------------------------|:---:|:----------|:--------|
-| 1 | **ESP32 Development Board** | **ESP32 DevKit v1 / DevKitC v4** (30-pin or 38-pin, Wi-Fi + BLE, CP2102 or CH340 USB-to-Serial) | 1 | — | Main microcontroller running sensor filtering, safety FSM, and REST API (`port 80`) |
-| 2 | **USB Data Cable** | **Micro-USB or USB-C Data Cable** (match the USB connector on your specific ESP32 board) | 1 | USB | Flashing firmware and Serial Monitor debugging |
-| 3 | **Capacitive Soil Moisture Sensor** | **Capacitive Soil Moisture Sensor Module v1.2 or v2.0** (3-pin analog `VCC`, `GND`, `AOUT/SIG`, 3.3V–5V) | 1 | `GPIO 34` (`ADC1_CH6`) | Measures volumetric soil moisture without probe corrosion |
-| 4 | **Temp & Humidity Sensor** | **DHT11 3-Pin Sensor Module PCB** (or **DHT22**; 3-pin breakout includes pull-up resistor) | 1 | `GPIO 4` | Measures ambient temperature (°C) and relative humidity (%) |
-| 5 | **5V Relay Module** | **1-Channel 5V Relay Module with Optocoupler & High/Low Trigger Jumper** (or 5V SSR / Logic-Level MOSFET) | 1 | `GPIO 26` | Electrically isolates and switches the water pump/valve |
-| 6 | **Water Pump or Valve** | **5V or 12V Mini Submersible DC Water Pump** (80–120 L/h) *or* **12V Normally Closed Solenoid Valve** | 1 | Relay `COM` / `NO` | Delivers water to the plant root zone |
-| 7 | **Water Tubing** | **Clear Flexible Silicone / Vinyl Hose** (1–2 m, typically **6 mm or 8 mm ID** matching pump nozzle) | 1–2 m | — | Routes water from reservoir to plant pot |
-| 8 | **Flyback Protection Diode** | **1N4007 Rectifier Diode** (1A, 1000V) | 1–2 | Across Pump `+` / `-` | Absorbs back-EMF voltage spikes when relay turns off |
-| 9 | **ESP32 / Logic Power Supply** | **5V DC >= 2A (2.5A recommended) Regulated USB / PSU Adapter** | 1 | `VIN` / USB & Relay `VCC` | Stable power during Wi-Fi spikes and relay switching |
-| 10 | **Pump Power Supply** *(for 12V pump)* | **12V DC 1A–2A Power Adapter** + **Female DC Barrel Jack Screw Adapter (5.5 × 2.1 mm)** | 1 | Relay `COM` → Pump `+` | Dedicated power rail for 12V pump or solenoid valve |
-| 11 | **Breadboard** | **400-Point or 830-Point Solderless Breadboard** | 1 | — | Solder-free prototyping and sensor bus distribution |
-| 12 | **Jumper Wires** | **Dupont Jumper Wire Ribbon Packs** (Male-to-Male, Male-to-Female, Female-to-Female, 20 cm) | 1 set each | — | Interconnecting ESP32, sensors, relay, and breadboard |
-| 13 | **Resistors & Status LED** | **4.7 kΩ ¼W Resistor** (2×, needed if DHT11 is bare 4-pin) + **5mm LED** & **220 Ω Resistor** (optional external indicator) | 1 small pack | `GPIO 2` (on-board LED) | DHT11 data pull-up & visual pump status indicator |
-| 14 | **Connectors & Plant Test Setup** | **2-Pin Screw Terminal Blocks**, **Heat-Shrink Tubing / Electrical Tape**, **Water Reservoir Bottle**, **Potted Tomato Plant** | As needed | — | Safe pump wire splices, air/water calibration, live testing |
+| 1 | **ESP32 Development Board** | **ESP32 DevKit v1 / DevKitC v4** (Wi-Fi + BLE, CP2102 or CH340 USB-to-Serial) | 1 | — | Runs sensor filtering, safety FSM, and local HTTP REST server (`port 80`) |
+| 2 | **USB Data Cable** | **Micro-USB or USB-C Data Cable** (match the port on your ESP32 board) | 1 | USB | Powers the ESP32 and flashes firmware from your PC |
+| 3 | **Capacitive Soil Moisture Sensor** | **Capacitive Soil Moisture Sensor Module v1.2 or v2.0** (3-pin `VCC`, `GND`, `AOUT/SIG`) | 1 | `GPIO 34` (`ADC1`) | Measures soil moisture without corrosion *(avoid 2-prong resistive probes)* |
+| 4 | **Temp & Humidity Sensor** | **DHT11 3-Pin Sensor Module PCB** (3-pin breakout already has pull-up resistor) | 1 | `GPIO 4` | Measures ambient temperature (°C) and relative humidity (%) |
+| 5 | **Jumper Wires** | **Dupont Jumper Wire Pack** (Male-to-Female + Male-to-Male / Female-to-Female) | 1 set | — | Connects sensors to the ESP32 |
+| 6 | **Breadboard** | **400-Point or 830-Point Solderless Breadboard** *(optional but recommended)* | 1 | — | Makes sharing the ESP32 `3V3` and `GND` pins across both sensors easy |
 
-### 2. Optional Hardware (Standalone Reference Vision Node)
+### Quick Wiring Summary
 
-Only buy these if building the standalone reference microcontroller camera in [`firmware/vision_node/`](firmware/README.md):
-- **1× ESP32-CAM (AI-Thinker) with OV2640 2MP Camera & PSRAM**
-- **1× ESP32-CAM-MB USB Dock** *or* **FTDI FT232RL USB-to-TTL Adapter (3.3V/5V)**
+| Sensor / Function | Pin Connection | Notes |
+|:------------------|:---------------|:------|
+| **DHT11** | `VCC → 3V3` • `GND → GND` • `DATA → GPIO 4` | Use a 3-pin PCB module for plug-and-play wiring |
+| **Capacitive Soil Sensor** | `VCC → 3V3` • `GND → GND` • `AOUT → GPIO 34` | Keep on `ADC1` (`GPIO 34`); `ADC2` cannot run while Wi-Fi is active |
+| **Pump Indicator** | Built-in `GPIO 2` Blue LED *(automatic)* | Mirrors irrigation `ON/OFF` status cleanly without external hardware |
 
-### 3. Buying Tips & Quick Wiring Summary
-
-- **Buy Capacitive, NOT Resistive Soil Probes:** Resistive two-prong fork probes corrode quickly in wet soil; ask specifically for **Capacitive v1.2 / v2.0**.
-- **Verify Relay Trigger Level:** [`irrigation_node.ino`](firmware/irrigation_node/irrigation_node.ino) sets `#define RELAY_ON HIGH` on `GPIO 26`. Set the relay module jumper to **`HIGH`** (or update `RELAY_ON` if using an Active-LOW relay).
-- **Install the 1N4007 Diode:** Striped cathode end → `+` pump wire; anode → `-` (`GND`) pump wire.
-- **Pinout Summary:** `DHT11 DATA → GPIO 4` | `Soil AOUT → GPIO 34` | `Relay IN → GPIO 26` | `Sensors VCC → 3V3` | `Relay VCC → 5V (VIN)` | `Common GND → GND`. Full schematic in [`docs/wiring.md`](docs/wiring.md).
+> **Why aren't a 5V Relay, Water Pump, or ESP32-CAM required here?**
+> - **Relay & Water Pump (Optional):** The firmware mirrors pump activation onto the ESP32's **built-in LED (`GPIO 2`)** ([`irrigation_node.ino`](firmware/irrigation_node/irrigation_node.ino)) and reports full `ON/OFF` & safety timer telemetry in the app. You only need a **5V relay + DC water pump** later if you want to physically pump water into a pot (see [`docs/wiring.md`](docs/wiring.md)).
+> - **ESP32-CAM (Not Needed):** Leaf disease scanning runs directly on your **smartphone camera** using the on-device 94.72% DenseNet TFLite model ([`firmware/vision_node/`](firmware/README.md) is only an optional reference).
 
 ---
 
